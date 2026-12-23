@@ -6,9 +6,9 @@ The interface is in Indonesian, because its users are. Press "Buka demo tanpa da
 
 **Live:** https://civitas-cat.vercel.app
 
-**Try this:** open "Simulasi SSCASN" and start with "Berkas bermasalah". Drag the duty stamp to where it belongs, then have the documents checked and see the four reasons this application would be rejected. Under "Formasi", type a higher TIU score and watch which formations come within reach.
+**Try this:** start "Mini Tryout SKD 1" and turn off your network halfway through. Keep answering, turn it on again, and hand in. Then open "Simulasi SSCASN" and start with "Berkas bermasalah". Drag the duty stamp to where it belongs, then have the documents checked and see the four reasons this application would be rejected. Under "Formasi", type a higher TIU score and watch which formations come within reach.
 
-**Status:** phase 2 of 4. There is a question bank, scoring, rankings, a formation explorer and the registration simulator. The exam room (phase 3) and AI drills with payments (phase 4) are next.
+**Status:** phase 3 of 4. There is a question bank, the exam room, scoring, rankings, a formation explorer and the registration simulator. AI drills, a mistake bank and payments (phase 4) are next.
 
 CivitasCAT is not connected to BKN, the Ministry of PANRB or SSCASN. Quotas, applicant numbers and competitors are simulated. All questions were written for this project.
 
@@ -37,7 +37,44 @@ flowchart LR
 
 **The bank cannot be guessed.** While writing it, the best answer turned out to be the longest one in 82 of 110 questions. The distractors were rewritten, and a test now checks that always choosing the longest option fails the exam.
 
-**One account for every demo visitor.** It is put back every half hour, its password cannot be changed, and it cannot store documents, because the next visitor would see them.
+**One account for every demo visitor, but not one exam.** Whatever a visitor starts carries the id of their login session, and row-level security shows it to that session only. So two people can take the same tryout at the same time without seeing each other's answers. Their results get a rank but do not enter the ranking. The prepared history is put back every half hour without touching a running exam. The account cannot store documents.
+
+## The exam room
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as Server
+  participant R as Redis
+  participant P as PostgreSQL
+  B->>S: POST /api/exams/start
+  S->>P: insert attempt, expires_at = now() + 100 minutes
+  S->>R: SET civitas:exam:attempt:{id}:expires
+  S-->>B: questions without scores or explanations
+  loop Every change, one request at a time
+    B->>B: show the choice, keep a copy in localStorage
+    B->>S: POST /answer
+    S->>R: certainly too late?
+    S->>P: lock the attempt, check now() against expires_at, store
+    S-->>B: time that is really left
+  end
+  B->>S: POST /submit with the last answers
+  S->>P: lock, store, add up, close
+  S->>R: ZADD national, ZADD formation
+  S-->>B: score, passing grade, place among 3 x quota
+```
+
+**The server's clock is the only clock.** The browser shows a countdown, on a timer that does not change with the computer's clock, and every reply corrects it. PostgreSQL compares its own `now()` with `expires_at` in the transaction that stores the answer. Ten seconds of grace cover requests that were on their way. Answers sent with a late submission are dropped, and what was saved in time counts.
+
+**Redis can only say no.** Its expiry key turns away requests that are certainly too late without a database query. If the key is missing or wrong, PostgreSQL decides, so losing Redis never ends an exam or extends one.
+
+**A choice is never lost on the way.** `AnswerQueue` sends one request at a time, merges what changes meanwhile, tries again with growing pauses, and keeps unsent answers in the browser's storage. A reload picks them up. It has no React in it, so the tests can drop its connection.
+
+**An exam ends once.** The button, the countdown and the server can all end it at the same moment. The attempt's row is locked while it is scored, so the second one finds it finished. Exams nobody came back to are closed by whoever opens a dashboard next, in small batches with `SKIP LOCKED`.
+
+**Each exam has its own order.** Questions are sorted inside their subtest by a hash of the exam and the question. That needs no storage, and number 12 in the room is number 12 in the review.
+
+**Two views.** The classic one behaves like the real test: a choice counts only after "Simpan dan lanjutkan", and unanswered questions are red. The other looks like an answer sheet, saves at once and works from the keyboard. Neither carries BKN's name as its own or its logo.
 
 ## The registration simulator
 
@@ -76,7 +113,9 @@ General applicants, KepmenPANRB 674/2026. All three limits have to be met at onc
 
 - **Next.js 16** instead of 15.
 - **No service role key.** The spec lists `SUPABASE_SERVICE_ROLE_KEY`, which ignores row-level security. The server uses two limited database roles instead.
-- **Extra columns:** `is_ranked` and passing grades on packages, `score_skb` on attempts, `figure` on questions and options for figural questions, drawn as SVG from a list of shapes.
+- **"Tampilan klasik"** instead of "Tampilan CAT BKN Klasik", so nobody takes it for BKN's own software.
+- **Leaving the page is counted, not punished.** The count is shown in the result. The browser reports it, so it could not carry a penalty anyway.
+- **Extra columns:** `session_key` for demo visitors, `is_ranked` and passing grades on packages, `score_skb` on attempts, `figure` on questions and options for figural questions, drawn as SVG from a list of shapes.
 - **Documents of 2026:** identity card, transcript and one letter. The spec asked for a diploma, which is no longer uploaded.
 - **Gemini 3.6 Flash** instead of 2.5, which Google no longer offers to new keys.
 - **Seeding is part of the app.** The bank writes itself on the first visit after a deploy, so a corrected question needs no migration.
@@ -110,4 +149,4 @@ psql "$ADMIN_DATABASE_URL" -v demo_password_hash="'<bcrypt hash of DEMO_PASSWORD
 npm test
 ```
 
-They rebuild a throwaway database from the real migrations and run against real PostgreSQL and Redis: answer keys, scoring, rankings, row-level security, storage rules, the document rules and the demo. No test calls Gemini.
+They rebuild a throwaway database from the real migrations and run against real PostgreSQL and Redis: answer keys, scoring, rankings, row-level security, storage rules, the exam room with its time limit, lost connections, the document rules and the demo. No test calls Gemini.

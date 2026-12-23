@@ -38,7 +38,7 @@ export async function chooseFormation(id: string, _: FormState, form: FormData):
   const formationId = z.uuid().safeParse(form.get("formationId"));
   if (!formationId.success) return { fields: { formationId: NO_FORMATION } };
   try {
-    await changeSimulation(user.id, z.uuid().parse(id), { formationId: formationId.data });
+    await changeSimulation(user, z.uuid().parse(id), { formationId: formationId.data });
   } catch (error) {
     return { error: explain("sscasn.formation", error) };
   }
@@ -50,7 +50,7 @@ export async function saveBiodata(id: string, _: FormState, form: FormData): Pro
   const parsed = biodataSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
   try {
-    await changeSimulation(user.id, z.uuid().parse(id), { biodata: parsed.data });
+    await changeSimulation(user, z.uuid().parse(id), { biodata: parsed.data });
   } catch (error) {
     return { error: explain("sscasn.biodata", error) };
   }
@@ -73,7 +73,7 @@ export async function upload(id: string, kind: string, form: FormData): Promise<
 export async function remove(id: string, kind: string): Promise<FormState> {
   const { user } = await member();
   try {
-    await removeDocument(user.id, z.uuid().parse(id), z.enum(KINDS).parse(kind));
+    await removeDocument(user, z.uuid().parse(id), z.enum(KINDS).parse(kind));
   } catch (error) {
     return { error: explain("sscasn.remove", error) };
   }
@@ -84,7 +84,7 @@ export async function remove(id: string, kind: string): Promise<FormState> {
 export async function savePlacement(id: string, placement: Placement): Promise<FormState> {
   const { user } = await member();
   try {
-    await changeSimulation(user.id, z.uuid().parse(id), { placement: placementSchema.parse(placement) });
+    await changeSimulation(user, z.uuid().parse(id), { placement: placementSchema.parse(placement) });
   } catch (error) {
     return { error: explain("sscasn.placement", error) };
   }

@@ -105,10 +105,17 @@ CivitasCAT prepares CPNS applicants end-to-end: from simulating SSCASN administr
 - PostgreSQL is the truth for rankings (`civitas_private.standings`), Redis is a copy that may be lost at any time.
 - The passing grade is KepmenPANRB 674/2026 for general applicants. The short tryout has a fifth of it, rounded up.
 - The shared demo account cannot upload documents: the next visitor would see them.
-- Exam history for the demo comes from `src/lib/demo/data.ts` and is scored by `scoreExam()`, the same function real exams will use in phase 3.
+- Exam history for the demo comes from `src/lib/demo/data.ts` and is scored by `scoreExam()`, the same function real exams use.
 - Registration simulator (phase 2): `src/lib/sscasn`. `documents.ts` has the 2026 upload rules, `judge.ts` is the only place that decides MS or TMS, `reading.ts` is what the AI may report, `placement.ts` the stamp geometry in millimetres. The AI never gets a field for a verdict.
 - A real applicant's documents may go to Gemini only when `GEMINI_PAID` is "true" and the person agreed. `aiMayRead()` guards this on the server. Never weaken it, never log a reading, never store one of a real person: only `sample_readings`, for the files in `public/contoh`.
 - After changing the prompt or schema in `read.ts` or `reading.ts`, raise `READING_VERSION`. After changing a sample file (`scripts/make-samples.py`), update `SAMPLE_SIZES`.
 - Members write formation, biodata and placement. Documents and verdicts are written by the server only. The trigger `reset_verdict` clears a verdict when any input changes.
 - Never ask for a NIK or a family card number.
 - Client components import types from `src/lib/sscasn/schemas.ts` and `src/lib/labels.ts`, never values from `src/lib/db`.
+- Exam room (phase 3): `src/lib/exam/engine.ts` is the only place that starts, saves, scores and closes exams. Time is PostgreSQL's `now()` against `expires_at`, plus `GRACE_SECONDS`. The Redis expiry key may only refuse early, never allow.
+- `submitExam()` and `closeExpired()` both end in `score()` with the attempt's row locked, and write to Redis only after the commit. Keep that order.
+- `loadRoom()` reads as `civitas_member`, which cannot see the key. Never build the room with `asServer`.
+- Demo visitors: `asUser` and the engine take an `Actor` with the login session. Rows with a `session_key` belong to one visitor, are hidden from others by RLS, and never enter `standings` or Redis. Server-side queries must compare it with `is not distinct from`.
+- Question order comes from `civitas.question_place(attempt, question)`. The room and `attempt_review()` must sort alike.
+- `src/lib/exam/answer-queue.ts` has no React and no browser globals, so `test/room.test.ts` can drive it. The room component only draws and forwards.
+- The classic view keeps a choice as a draft until it is saved. That is on purpose, as in the real CAT. Say so wherever it can surprise.

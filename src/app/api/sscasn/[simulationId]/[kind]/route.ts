@@ -11,7 +11,7 @@ export const GET = route("document", async (_: Request, { params }: RouteContext
   const user = await currentUser();
   if (!user) throw new AppError(401, "SIGNED_OUT", "Sesimu sudah berakhir. Masuk lagi.");
   const { simulationId, kind } = z.object({ simulationId: z.uuid(), kind: z.enum(KINDS) }).parse(await params);
-  const { simulation } = await loadSimulation(user.id, simulationId);
+  const { simulation } = await loadSimulation(user, simulationId);
   const document = simulation.documents[kind];
   if (document?.sample) return Response.redirect(appUrl(`/contoh/${document.sample}`), 307);
   if (!document?.path) throw new AppError(404, "NO_FILE", "Dokumen ini belum diunggah.");

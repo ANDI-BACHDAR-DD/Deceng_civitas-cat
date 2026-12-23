@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import type { LanguageModel } from "ai";
-import { asServer } from "../db/client";
+import { asServer, idOf, type Actor } from "../db/client";
 import { sscasnSimulations } from "../db/schema";
 import { env } from "../env";
 import { AppError } from "../errors";
@@ -47,8 +47,8 @@ async function read<K extends DocumentKind>(kind: K, document: StoredDocument, m
 
 type Request = { simulationId: string; ip: string } & ({ mode: "ai"; consent: boolean } | { mode: "self"; checks: SelfChecks });
 
-export async function verify(userId: string, request: Request, models: () => LanguageModel[] = geminiModels): Promise<{ verdict: Verdict; findings: Finding[] }> {
-  const { simulation, formation, version } = await loadSimulation(userId, request.simulationId);
+export async function verify(user: Actor, request: Request, models: () => LanguageModel[] = geminiModels): Promise<{ verdict: Verdict; findings: Finding[] }> {
+  const { simulation, formation, version } = await loadSimulation(user, request.simulationId);
   const biodata = biodataSchema.safeParse(simulation.biodata);
   if (!biodata.success) throw new AppError(422, "NO_BIODATA", "Lengkapi biodatamu dulu.");
   const { documents, placement } = simulation;
@@ -63,7 +63,7 @@ export async function verify(userId: string, request: Request, models: () => Lan
     // Counted once per check, and only when something is really sent.
     let counted: Promise<void> | undefined;
     const limit = () => (counted ??= (async () => {
-      await rateLimit("ai-check", `${userId}:${request.ip}`, 10, 3600);
+      await rateLimit("ai-check", `${idOf(user)}:${request.ip}`, 10, 3600);
       await rateLimit("ai-check", "everyone", 200, 86_400);
     })());
     await Promise.all(KINDS.map(async (kind) => {
@@ -76,7 +76,7 @@ export async function verify(userId: string, request: Request, models: () => Lan
   const saved = await asServer((tx) => tx.update(sscasnSimulations)
     .set({ verdict: result.verdict, auditNotes: result.findings, checkedBy: request.mode === "ai" ? "AI" : "SELF", checkedAt: new Date() })
     // Reading takes seconds. If something was changed in the meantime, this verdict is about documents that are gone.
-    .where(and(eq(sscasnSimulations.id, simulation.id), eq(sscasnSimulations.userId, userId), sql`${sscasnSimulations.updatedAt}::text = ${version}`)).returning({ id: sscasnSimulations.id }));
+    .where(and(eq(sscasnSimulations.id, simulation.id), eq(sscasnSimulations.userId, idOf(user)), sql`${sscasnSimulations.updatedAt}::text = ${version}`)).returning({ id: sscasnSimulations.id }));
   if (!saved.length) throw new AppError(409, "CHANGED", "Datanya berubah saat sedang diperiksa. Periksa sekali lagi.");
   return result;
 }

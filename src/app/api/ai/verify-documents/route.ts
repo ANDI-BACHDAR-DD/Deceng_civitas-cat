@@ -17,6 +17,6 @@ const body = z.discriminatedUnion("mode", [
 export const POST = route("verify-documents", async (request) => {
   const user = await currentUser();
   if (!user) throw new AppError(401, "SIGNED_OUT", "Sesimu sudah berakhir. Masuk lagi.");
-  const result = await verify(user.id, { ...body.parse(await request.json()), ip: clientIp(request.headers) });
+  const result = await verify(user, { ...body.parse(await request.json()), ip: clientIp(request.headers) });
   return Response.json({ ok: true, ...result }, { headers: { "Cache-Control": "no-store" } });
 });

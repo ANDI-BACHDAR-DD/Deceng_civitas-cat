@@ -52,6 +52,8 @@ export const examAttempts = civitas.table("exam_attempts", {
   // Computed by PostgreSQL. Drizzle leaves generated columns out of inserts.
   totalScore: integer("total_score").generatedAlwaysAs(sql`score_twk + score_tiu + score_tkp + score_skb`),
   isPassedPg: boolean("is_passed_pg"), tabSwitchCount: integer("tab_switch_count").notNull().default(0), aiDiagnostic: jsonb("ai_diagnostic"),
+  /** The login session of a demo visitor. Null for everyone else. */
+  sessionKey: text("session_key"),
 });
 
 export const attemptAnswers = civitas.table("attempt_answers", {
@@ -63,7 +65,7 @@ export const sscasnSimulations = civitas.table("sscasn_simulations", {
   id: uuid("id").primaryKey().defaultRandom(), userId: uuid("user_id").notNull(), formationId: uuid("formation_id").notNull(), documents: jsonb("documents").$type<Documents>().notNull().default({}),
   verdict: civitas.enum("verdict", ["MS", "TMS"])("verdict"), auditNotes: jsonb("audit_notes").$type<Finding[]>().notNull().default([]),
   biodata: jsonb("biodata").$type<Partial<Biodata>>().notNull().default({}), placement: jsonb("placement").$type<Placement>(),
-  checkedBy: text("checked_by").$type<"AI" | "SELF">(), checkedAt: at("checked_at"), updatedAt: at("updated_at").notNull().defaultNow(), createdAt: at("created_at").notNull().defaultNow(),
+  sessionKey: text("session_key"), checkedBy: text("checked_by").$type<"AI" | "SELF">(), checkedAt: at("checked_at"), updatedAt: at("updated_at").notNull().defaultNow(), createdAt: at("created_at").notNull().defaultNow(),
 });
 
 export const payments = civitas.table("payments", {

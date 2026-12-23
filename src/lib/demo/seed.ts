@@ -1,5 +1,5 @@
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { DEMO_FORMATION } from "../bank/formations";
 import { PACKAGES, stableId } from "../bank/index";
 import { asServer } from "../db/client";
@@ -9,6 +9,8 @@ import { meetsPassingGrade, scoreExam } from "../exam/scoring";
 import { DEMO_PROFILE, demoRuns } from "./data";
 
 const [MINUTE, DAY] = [60_000, 86_400_000];
+/** Longer than the longest exam. */
+const VISIT_HOURS = 4;
 
 /**
  * The shared demo candidate, put back when it is older than `olderThanMinutes`. The row lock makes visitors who arrive
@@ -28,9 +30,10 @@ export async function seedDemo({ userId, olderThanMinutes, now = new Date() }: {
     const [profile] = await tx.select().from(profiles).where(eq(profiles.id, userId)).for("update");
     if (!profile) throw new Error("The demo profile does not exist yet");
     if (olderThanMinutes && profile.demoSeededAt && now.getTime() - profile.demoSeededAt.getTime() < olderThanMinutes * MINUTE) return false;
-    // Whatever visitors added goes too.
-    await tx.delete(examAttempts).where(eq(examAttempts.userId, userId));
-    await tx.delete(sscasnSimulations).where(eq(sscasnSimulations.userId, userId));
+    // The prepared history starts over. What visitors did goes once it is old enough that nobody can still be busy with it.
+    const old = new Date(now.getTime() - VISIT_HOURS * 60 * MINUTE);
+    await tx.delete(examAttempts).where(and(eq(examAttempts.userId, userId), or(isNull(examAttempts.sessionKey), lt(examAttempts.startedAt, old))));
+    await tx.delete(sscasnSimulations).where(and(eq(sscasnSimulations.userId, userId), or(isNull(sscasnSimulations.sessionKey), lt(sscasnSimulations.updatedAt, old))));
     await tx.delete(payments).where(eq(payments.userId, userId));
     await tx.insert(examAttempts).values(runs.map((r) => ({
       id: r.id, userId, packageId: r.packageId, formationId: DEMO_FORMATION.id, status: "SUBMITTED" as const, startedAt: r.started, expiresAt: r.expires, submittedAt: r.submitted,

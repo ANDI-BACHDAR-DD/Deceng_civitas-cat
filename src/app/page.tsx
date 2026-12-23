@@ -87,6 +87,7 @@ export default function HomePage() {
               <h2 className="text-2xl font-bold tracking-tight">Sudah bisa dipakai</h2>
               <ul className="mt-4 list-disc space-y-2 pl-5 marker:text-print">
                 <li>{formatNumber(total)} soal dengan pembahasan: SKD lengkap, SKD mini, dan SKB Pranata Komputer</li>
+                <li>Ruang ujian dengan waktu yang dijaga server, dua tampilan, dan jawaban yang tersimpan sendiri</li>
                 <li>Hasil tryout per subtes dan per topik, dengan pembahasan setiap soal</li>
                 <li>Kalkulator peluang ikut SKB di {FORMATIONS.length} formasi simulasi</li>
                 <li>Simulasi pendaftaran SSCASN dengan aturan dokumen 2026, latihan menempatkan meterai, dan pemeriksaan berkas contoh oleh AI</li>
@@ -95,7 +96,6 @@ export default function HomePage() {
             <div>
               <h2 className="text-2xl font-bold tracking-tight">Sedang dibangun</h2>
               <ul className="mt-4 list-disc space-y-2 pl-5 marker:text-line">
-                <li>Ruang ujian dengan waktu yang dijaga server</li>
                 <li>Bank kesalahan, latihan tambahan dari AI, dan paket VIP</li>
               </ul>
             </div>

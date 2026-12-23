@@ -36,7 +36,7 @@ const EXPECTED: Record<DocumentKind, string> = {
   letter: "The applicant uploaded this as their application letter (surat lamaran), which since 2026 also has to contain their statements.",
 };
 
-const [DEADLINE_MS, PATIENCE_MS] = [45_000, 22_000];
+const [DEADLINE_MS, PATIENCE_MS] = [45_000, 15_000];
 
 export async function readDocument<K extends DocumentKind>(models: LanguageModel[], kind: K, bytes: Uint8Array): Promise<Readings[K]> {
   const deadline = Date.now() + DEADLINE_MS;

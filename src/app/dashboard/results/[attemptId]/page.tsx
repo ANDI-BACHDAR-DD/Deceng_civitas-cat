@@ -4,11 +4,15 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Bubble } from "@/components/exam/bubble";
 import { Drawing, QuestionFigure } from "@/components/exam/figure";
+import { ScoreBars, scoreRows } from "@/components/exam/score-bars";
+import { FormationStanding } from "@/components/exam/standing";
+import { Button } from "@/components/ui/button";
 import { requireMember } from "@/lib/auth";
 import type { Subtest } from "@/lib/bank/types";
 import { loadReview, type ReviewedQuestion } from "@/lib/exam/results";
+import { verdict } from "@/lib/exam/verdict";
 import { SUBTEST_NAME } from "@/lib/labels";
-import { cn, formatDate, formatDuration } from "@/lib/utils";
+import { cn, formatDate, formatDuration, formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Pembahasan" };
 
@@ -27,9 +31,35 @@ export default async function ResultPage({ params, searchParams }: PageProps<"/d
   const { soal } = await searchParams;
   if (!z.uuid().safeParse(attemptId).success) notFound();
   const { user } = await requireMember(`/dashboard/results/${attemptId}`);
-  const review = await loadReview(user.id, attemptId);
-  if (!review || !review.questions.length) notFound();
-  const { attempt, pack, questions } = review;
+  const review = await loadReview(user, attemptId);
+  if (!review) notFound();
+  const { attempt, pack, questions, standing, formation, total } = review;
+  const { title, text } = pack.isRanked ? verdict({ total, isPassedPg: attempt.isPassedPg }, standing, formation !== null)
+    : attempt.isPassedPg === null ? { title: `Nilaimu ${total} dari ${pack.totalQuestions * 5}`, text: "Paket ini tidak punya ambang batas dan tidak masuk peringkat." }
+    : { title: attempt.isPassedPg ? `Nilaimu ${total}, lolos ambang batas paket ini` : `Nilaimu ${total}, belum lolos ambang batas paket ini`, text: "Paket pendek ini untuk latihan, jadi tidak masuk peringkat." };
+  const counts = (subtest: Subtest) => questions.filter((q) => q.subtest === subtest).length;
+  const limits = pack.passingGradeTwk === null ? null : { twk: pack.passingGradeTwk, tiu: pack.passingGradeTiu!, tkp: pack.passingGradeTkp! };
+  const took = (attempt.submittedAt!.getTime() - attempt.startedAt.getTime()) / 1000;
+  const summary = (
+    <>
+      <p><Link href="/dashboard" className="font-medium underline underline-offset-4">Kembali ke dasbor</Link></p>
+      <h1 className="mt-4 max-w-3xl text-3xl leading-tight font-bold tracking-tight sm:text-4xl">{title}</h1>
+      <p className="mt-3 max-w-2xl text-lg text-muted">{text}</p>
+      <p className="mt-3 max-w-2xl">{pack.title}, {formatDate(attempt.submittedAt!)}. {attempt.status === "EXPIRED" || took >= pack.durationMinutes * 60 - 1 ? `Waktu ${pack.durationMinutes} menitmu habis.` : `Selesai dalam ${formatDuration(took)}.`} {attempt.tabSwitchCount > 0 && `Kamu meninggalkan halaman ujian ${attempt.tabSwitchCount} kali.`}</p>
+      {standing?.formation && formation && <FormationStanding place={standing.formation} />}
+      {standing && <p className="mt-5">Di antara semua formasi, nilai ini di peringkat <strong>{formatNumber(standing.national.rank)}</strong> dari {formatNumber(standing.national.participants)} peserta, termasuk peserta simulasi.</p>}
+    </>
+  );
+  // The key stays closed while the same package is being taken again.
+  if (!questions.length) {
+    return (
+      <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+        {summary}
+        <section className="mt-10 rounded-lg border-2 border-print bg-print-soft px-5 py-4"><h2 className="text-lg font-bold">Pembahasannya ditutup sementara</h2><p className="mt-1">Kamu sedang mengerjakan paket yang sama. Pembahasan terbuka lagi setelah ujian itu selesai.</p></section>
+        <Button asChild className="mt-6"><Link href="/dashboard">Buka ujian yang berjalan dari dasbor</Link></Button>
+      </div>
+    );
+  }
   // Without a choice, start at the first question that lost points.
   const wanted = questions.find((q) => q.order === Number(soal)) ?? questions.find((q) => q.score < 5) ?? questions[0]!;
   const at = questions.indexOf(wanted);
@@ -38,14 +68,19 @@ export default async function ResultPage({ params, searchParams }: PageProps<"/d
   const marks = (Object.keys(LOOK) as Mark[]).map((m) => ({ m, n: questions.filter((q) => mark(q) === m).length })).filter(({ n }) => n);
   return (
     <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-      <p><Link href="/dashboard" className="font-medium underline underline-offset-4">Kembali ke dasbor</Link></p>
-      <h1 className="mt-4 text-3xl font-bold tracking-tight">{pack.title}: nilai {attempt.totalScore}</h1>
-      <p className="mt-1 text-muted">{formatDate(attempt.submittedAt!)}, selesai dalam {formatDuration((attempt.submittedAt!.getTime() - attempt.startedAt.getTime()) / 1000)}.</p>
+      {summary}
+      {counts("SKB") === 0 && (
+        <section className="mt-10 max-w-2xl">
+          <h2 className="mb-4 text-2xl font-bold tracking-tight">Nilai per subtes</h2>
+          <ScoreBars rows={scoreRows({ twk: attempt.scoreTwk, tiu: attempt.scoreTiu, tkp: attempt.scoreTkp }, { twk: counts("TWK"), tiu: counts("TIU"), tkp: counts("TKP") }, limits)} />
+        </section>
+      )}
 
-      <div className="mt-8 grid items-start gap-10 lg:grid-cols-[1fr_21rem]">
+      <h2 className="mt-14 text-2xl font-bold tracking-tight">Pembahasan</h2>
+      <div className="mt-5 grid items-start gap-10 lg:grid-cols-[1fr_21rem]">
         <article aria-labelledby="question" className="min-w-0 rounded-lg border-2 border-print">
           <header className="flex flex-wrap items-baseline gap-x-3 rounded-t-[5px] border-b-2 border-print bg-print-soft px-4 py-3 sm:px-6">
-            <h2 id="question" className="text-lg font-bold">Soal {wanted.order}</h2>
+            <h3 id="question" className="text-lg font-bold">Soal {wanted.order}</h3>
             <p>{wanted.subtest}, {wanted.topic}, {LEVEL[wanted.difficulty]}</p>
             <p className="num ml-auto font-semibold">{wanted.score} dari 5 poin</p>
           </header>
@@ -63,7 +98,7 @@ export default async function ResultPage({ params, searchParams }: PageProps<"/d
               ))}
             </ul>
             <div className="border-t pt-5">
-              <h3 className="font-bold">Pembahasan</h3>
+              <h4 className="font-bold">Pembahasan</h4>
               <p className="mt-1 leading-relaxed">{wanted.explanation}</p>
               <p className="mt-3 text-sm text-muted">{wanted.selected ? `Kamu menjawab dalam ${formatDuration(wanted.seconds)}.` : "Kamu tidak menjawab soal ini."}</p>
             </div>
@@ -77,7 +112,7 @@ export default async function ResultPage({ params, searchParams }: PageProps<"/d
         <aside className="space-y-6 lg:sticky lg:top-6">
           {groups.map(([subtest, list]) => (
             <section key={subtest}>
-              <h2 className="flex items-baseline gap-2 font-semibold">{SUBTEST_NAME[subtest]}<span className="num ml-auto">{list.reduce((sum, q) => sum + q.score, 0)}</span></h2>
+              <h3 className="flex items-baseline gap-2 font-semibold">{SUBTEST_NAME[subtest]}<span className="num ml-auto">{list.reduce((sum, q) => sum + q.score, 0)}</span></h3>
               <ol className="mt-2 grid grid-cols-10 gap-1">
                 {list.map((q) => (
                   <li key={q.id}>

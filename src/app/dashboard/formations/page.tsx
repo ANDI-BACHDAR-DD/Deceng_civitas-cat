@@ -25,7 +25,7 @@ export default async function FormationsPage({ searchParams }: PageProps<"/dashb
   const params = await searchParams;
   const param = (name: string) => (typeof params[name] === "string" ? params[name] : "");
   const list = await asUser(user.id, (tx) => tx.select().from(formations));
-  const latest = await loadLatestScore(user.id);
+  const latest = await loadLatestScore(user);
 
   // The score of the last tryout, until another one is typed in.
   const typed = SUBTESTS.map((key) => (/^\d{1,3}$/.test(param(key)) ? Math.min(MAXIMUM[key], Number(param(key))) : null));

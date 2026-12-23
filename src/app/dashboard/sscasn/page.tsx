@@ -26,7 +26,7 @@ export default async function SscasnPage({ searchParams }: PageProps<"/dashboard
   const { user, profile } = await requireMember("/dashboard/sscasn");
   const { langkah, formasi } = await searchParams;
   const list = await asUser(user.id, (tx) => tx.select().from(formations).orderBy(formations.positionTitle, formations.agencyName));
-  const { current, earlier } = await loadSimulations(user.id);
+  const { current, earlier } = await loadSimulations(user);
   const wanted = typeof formasi === "string" && list.some((f) => f.id === formasi) ? formasi : null;
 
   if (!current || wanted || langkah === "baru") {

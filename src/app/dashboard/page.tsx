@@ -1,51 +1,43 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Ladder } from "@/components/exam/ladder";
+import { after } from "next/server";
 import { ScoreBars, scoreRows } from "@/components/exam/score-bars";
+import { FormationStanding } from "@/components/exam/standing";
 import { Button } from "@/components/ui/button";
 import { requireMember } from "@/lib/auth";
-import { loadDashboard } from "@/lib/exam/results";
-import { cn, formatDate, formatNumber } from "@/lib/utils";
+import { closeExpired } from "@/lib/exam/engine";
+import { loadDashboard, loadRunning } from "@/lib/exam/results";
+import { verdict } from "@/lib/exam/verdict";
+import { log } from "@/lib/log";
+import { cn, formatDate, formatNumber, formatTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dasbor" };
 
 const FULL = { twk: 30, tiu: 35, tkp: 45 };
-type Data = Awaited<ReturnType<typeof loadDashboard>>;
-
-/** The one sentence that matters, for each way an exam can end. */
-function verdict({ latest, standing, formation }: Data): { title: string; text: string } {
-  if (!latest) return { title: "Kamu belum mengerjakan tryout lengkap", text: "Hasil pertamamu akan muncul di sini: nilai per subtes, posisimu di antara peserta lain, dan topik yang perlu dilatih." };
-  if (!latest.isPassedPg) return { title: `Nilaimu ${latest.total}, tetapi ada ambang batas yang belum terlewati`, text: "Satu subtes di bawah batas sudah cukup untuk gugur, berapa pun nilai totalnya." };
-  const place = standing?.formation;
-  if (!place || !formation) return { title: `Nilaimu ${latest.total}, lolos ambang batas`, text: "Pilih formasi incaranmu untuk melihat apakah nilaimu cukup untuk ikut SKB." };
-  if (place.rank <= place.slots) return { title: `Nilaimu ${latest.total}, cukup untuk ikut SKB`, text: `Kamu di peringkat ${place.rank}, dan ${place.slots} teratas berhak ikut.` };
-  const short = Math.max(0, (place.lastTotal ?? latest.total) - latest.total);
-  return { title: `Nilaimu ${latest.total}, lolos ambang batas tetapi belum cukup untuk SKB`, text: `Kamu di peringkat ${place.rank}, sedangkan tempatnya ${place.slots}. ${short ? `Nilai terakhir yang masuk ${place.lastTotal}, ${short}\u00a0poin di atasmu.` : "Nilaimu sama dengan yang terakhir masuk, tetapi kalah pada TKP atau TIU."}` };
-}
 
 export default async function DashboardPage() {
   const { user, profile } = await requireMember();
-  const data = await loadDashboard(user.id, profile.targetFormationId);
+  // Exams of people who never came back are closed by whoever visits next. There is no background job to forget about.
+  after(() => closeExpired(undefined, 20).catch((error: unknown) => log("warn", "exam.sweep_failed", { error })));
+  await closeExpired(user);
+  const [data, running] = await Promise.all([loadDashboard(user, profile.targetFormationId), loadRunning(user)]);
   const { latest, standing, formation, attempts, packages, topics } = data;
-  const { title, text } = verdict(data);
+  const { title, text } = verdict(latest, standing, formation !== null);
   const place = standing?.formation;
   const weakest = topics.slice(0, 6);
   return (
     <div className="mx-auto max-w-6xl space-y-14 px-5 py-10 sm:px-8">
+      {running && (
+        <section className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border-2 border-print bg-print-soft px-5 py-4">
+          <p className="text-lg"><strong>{running.title}</strong> masih berjalan. Waktunya habis pukul {formatTime(running.expiresAt)} WIB.</p>
+          <Button asChild className="ml-auto max-sm:ml-0"><Link href={`/exam/${running.id}`}>Lanjutkan ujian</Link></Button>
+        </section>
+      )}
       <section>
         <h1 className="max-w-3xl text-3xl leading-tight font-bold tracking-tight sm:text-4xl">{title}</h1>
         <p className="mt-3 max-w-2xl text-lg text-muted">{text}</p>
         {!formation && <Button asChild className="mt-5"><Link href="/dashboard/formations">Pilih formasi incaran</Link></Button>}
-        {place && (
-          <div className="mt-8">
-            <Ladder rank={place.rank} participants={place.participants} slots={place.slots} />
-            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-              <span className="flex items-center gap-2"><span className="size-3 bg-print" />{place.slots} tempat SKB</span>
-              <span className="flex items-center gap-2"><span className="size-3 bg-part ring-1 ring-pencil" />Kamu</span>
-              <span className="flex items-center gap-2"><span className="size-3 bg-line" />Lolos ambang batas, tidak ikut SKB</span>
-            </div>
-          </div>
-        )}
+        {place && <FormationStanding place={place} />}
       </section>
 
       <div className="grid gap-x-14 gap-y-12 lg:grid-cols-[3fr_2fr]">
@@ -94,14 +86,15 @@ export default async function DashboardPage() {
 
       <section>
         <h2 className="text-2xl font-bold tracking-tight">Paket tryout</h2>
-        <p className="mt-1 max-w-2xl text-muted">Ruang ujiannya sedang dibangun, jadi paket belum bisa dimulai. Pembahasan tryout yang sudah selesai bisa dibuka dari riwayat.</p>
+        <p className="mt-1 max-w-2xl text-muted">Waktunya baru berjalan setelah kamu menekan Mulai di halaman paket.</p>
         <ul className="mt-5 divide-y border-y">
           {packages.map((p) => {
             const best = attempts.filter((a) => a.packageId === p.id).reduce<number | null>((top, a) => Math.max(top ?? 0, a.total), null);
             return (
-              <li key={p.id} className="grid gap-x-8 gap-y-1 py-4 md:grid-cols-[1fr_auto] md:items-center">
+              <li key={p.id} className="grid gap-x-8 gap-y-1 py-4 md:grid-cols-[1fr_auto_8.5rem] md:items-center">
                 <div><p className="text-lg font-semibold">{p.title} {!p.isFree && <span className="ml-1 rounded bg-part px-1.5 py-0.5 text-sm">VIP</span>}</p><p className="max-w-2xl text-muted">{p.description}</p></div>
                 <p className="num md:text-right">{p.totalQuestions} soal, {p.durationMinutes} menit<br /><span className="text-muted">{best === null ? "Belum dikerjakan" : `Nilai terbaik ${best}`}</span></p>
+                <Button asChild variant={p.id === packages[0]?.id ? "default" : "outline"} className="max-md:mt-2 max-md:justify-self-start"><Link href={`/dashboard/tryout/${p.slug}`} aria-label={`Lihat ${p.title}`}>Lihat paket</Link></Button>
               </li>
             );
           })}
