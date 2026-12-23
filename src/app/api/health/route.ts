@@ -5,6 +5,7 @@ import { countQuestions } from "@/lib/demo/seed";
 import { env } from "@/lib/env";
 import { log } from "@/lib/log";
 import { redis } from "@/lib/redis";
+import { aiAccess } from "@/lib/sscasn/verify";
 
 export const dynamic = "force-dynamic";
 
@@ -12,9 +13,9 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const config = (() => {
     try {
-      return { env: "ok" as const, demo: !!env().DEMO_PASSWORD };
+      return { env: "ok" as const, demo: !!env().DEMO_PASSWORD, ai: aiAccess() };
     } catch {
-      return { env: "missing" as const, demo: false };
+      return { env: "missing" as const, demo: false, ai: "off" as const };
     }
   })();
   let database: "ok" | string = "skipped";

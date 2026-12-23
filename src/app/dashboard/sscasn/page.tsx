@@ -14,7 +14,7 @@ import { EDUCATION_NAME } from "@/lib/labels";
 import { KINDS } from "@/lib/sscasn/documents";
 import { biodataSchema } from "@/lib/sscasn/schemas";
 import { loadSimulations } from "@/lib/sscasn/store";
-import { aiMayRead, onlySamples } from "@/lib/sscasn/verify";
+import { aiAccess, aiMayRead, onlySamples } from "@/lib/sscasn/verify";
 import { cn, formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Simulasi SSCASN" };
@@ -34,7 +34,7 @@ export default async function SscasnPage({ searchParams }: PageProps<"/dashboard
       <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Simulasi pendaftaran SSCASN</h1>
         <p className="mt-3 mb-10 max-w-2xl text-lg text-muted">Banyak pelamar gugur sebelum ujian karena dokumennya. Latih pendaftarannya di sini, lalu lihat apakah berkasnya Memenuhi Syarat (MS) atau Tidak Memenuhi Syarat (TMS) menurut aturan 2026.</p>
-        <StartForms formations={list} initial={wanted ?? profile.targetFormationId ?? ""} isDemo={user.isDemo} />
+        <StartForms formations={list} initial={wanted ?? profile.targetFormationId ?? ""} isDemo={user.isDemo} ai={aiAccess() !== "off"} />
         {current && <p className="mt-12"><Link href="/dashboard/sscasn" className="font-medium underline underline-offset-4">Kembali ke simulasi yang sedang berjalan</Link></p>}
       </div>
     );
