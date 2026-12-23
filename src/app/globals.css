@@ -1,0 +1,37 @@
+@import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+
+@theme {
+  /* Drawn by the Braille Institute so that similar letters stay apart. Someone reading 110 questions needs that more than style. */
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  /* An answer sheet: white paper, forms printed in cyan, answers in soft pencil. */
+  --color-ink: #20262b;
+  --color-muted: #51606b;
+  --color-line: #bfd6e1;
+  --color-ground: #eef6fa;
+  --color-paper: #ffffff;
+  --color-print: #00658f;
+  --color-print-dark: #004c6d;
+  --color-print-soft: #d9ecf5;
+  --color-pencil: #30363b;
+  --color-ok: #177245;
+  --color-ok-soft: #cfe9da;
+  --color-part: #f2c230;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fae5e3;
+}
+
+@layer base {
+  * { border-color: var(--color-line); }
+  html { color-scheme: only light; }
+  body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  p, li, dd { text-wrap: pretty; }
+  time, table, .num { font-variant-numeric: tabular-nums; }
+  button:not(:disabled), summary, select { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-print); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
