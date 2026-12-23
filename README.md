@@ -4,7 +4,11 @@ A practice platform for SKD and SKB, the computer-based tests of Indonesia's civ
 
 The interface is in Indonesian, because its users are. Press "Buka demo tanpa daftar" to look around as a candidate who has finished three tryouts.
 
-**Status:** phase 1 of 4. There is a question bank, scoring, rankings, accounts and a review of finished exams. The document simulator (phase 2), the exam room (phase 3) and AI drills with payments (phase 4) are next.
+**Live:** https://civitas-cat.vercel.app
+
+**Try this:** open "Simulasi SSCASN" and start with "Berkas bermasalah". Drag the duty stamp to where it belongs, then have the documents checked and see the four reasons this application would be rejected. Under "Formasi", type a higher TIU score and watch which formations come within reach.
+
+**Status:** phase 2 of 4. There is a question bank, scoring, rankings, a formation explorer and the registration simulator. The exam room (phase 3) and AI drills with payments (phase 4) are next.
 
 CivitasCAT is not connected to BKN, the Ministry of PANRB or SSCASN. Quotas, applicant numbers and competitors are simulated. All questions were written for this project.
 
@@ -35,6 +39,29 @@ flowchart LR
 
 **One account for every demo visitor.** It is put back every half hour, its password cannot be changed, and it cannot store documents, because the next visitor would see them.
 
+## The registration simulator
+
+```mermaid
+flowchart TD
+  form["Formation, biodata"] --> sim["sscasn_simulations"]
+  upload["Upload, checked by first bytes and size"] -->|"own folder, private bucket"| sim
+  stamp["Stamp practice, geometry in millimetres"] --> sim
+  sim --> who{"Whose documents?"}
+  who -->|"examples"| ai["Gemini reads each document<br/>structured output, remembered per file"]
+  who -->|"a real person's"| self["Checklist, ticked by the person<br/>(or Gemini, with a paid key and consent)"]
+  ai --> judge["judge(): the same rules for everyone"]
+  self --> judge
+  judge --> verdict["MS or TMS, with what to fix"]
+```
+
+**The AI reads, the code decides.** Gemini reports what is on a document: the name, the addressee, whether a signature crosses the stamp. `judge()` compares that with the form and the formation. A sentence hidden in a letter can change what is read, but it cannot ask for a verdict, because there is no field for one.
+
+**Real documents stay here.** Google may use and read what is sent to the free tier of the Gemini API, and asks not to send personal data there. So with a free key the AI only sees the example documents. The server enforces this whatever the browser sends, and a test proves it. Applicants check their own documents with a list that leads to the same rules.
+
+**A verdict belongs to what was checked.** A trigger clears it as soon as the form or a document changes, and a verdict on documents that changed while they were being read is not stored.
+
+**The rules are those of 2026.** For this selection, BKN merged the application letter with the statement and no longer asks for a diploma or a photo. It accepts paper and electronic stamps, and these follow opposite rules: a signature must run over the edge of a paper stamp, and must not touch an electronic one. The spec was written for the older rules.
+
 ## Scoring
 
 | Subtest | Questions | Points per question | Limit | Maximum |
@@ -50,6 +77,8 @@ General applicants, KepmenPANRB 674/2026. All three limits have to be met at onc
 - **Next.js 16** instead of 15.
 - **No service role key.** The spec lists `SUPABASE_SERVICE_ROLE_KEY`, which ignores row-level security. The server uses two limited database roles instead.
 - **Extra columns:** `is_ranked` and passing grades on packages, `score_skb` on attempts, `figure` on questions and options for figural questions, drawn as SVG from a list of shapes.
+- **Documents of 2026:** identity card, transcript and one letter. The spec asked for a diploma, which is no longer uploaded.
+- **Gemini 3.6 Flash** instead of 2.5, which Google no longer offers to new keys.
 - **Seeding is part of the app.** The bank writes itself on the first visit after a deploy, so a corrected question needs no migration.
 - **A review page** was planned for phase 4. A simple one is already here, so the bank can be read.
 
@@ -81,4 +110,4 @@ psql "$ADMIN_DATABASE_URL" -v demo_password_hash="'<bcrypt hash of DEMO_PASSWORD
 npm test
 ```
 
-They rebuild a throwaway database from the real migrations and run against real PostgreSQL and Redis: answer keys, scoring, rankings, row-level security, storage rules and the demo.
+They rebuild a throwaway database from the real migrations and run against real PostgreSQL and Redis: answer keys, scoring, rankings, row-level security, storage rules, the document rules and the demo. No test calls Gemini.

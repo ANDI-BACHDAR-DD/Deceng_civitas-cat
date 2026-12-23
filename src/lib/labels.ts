@@ -1,6 +1,7 @@
 import type { Subtest } from "./bank/types";
-import type { EducationLevel } from "./db/schema";
 
+export const EDUCATION_LEVELS = ["SMA", "D3", "D4", "S1", "S2"] as const;
+export type EducationLevel = (typeof EDUCATION_LEVELS)[number];
 export const SUBTEST_NAME: Record<Subtest, string> = { TWK: "Tes Wawasan Kebangsaan", TIU: "Tes Intelegensia Umum", TKP: "Tes Karakteristik Pribadi", SKB: "Seleksi Kompetensi Bidang" };
 export const EDUCATION_NAME: Record<EducationLevel, string> = { SMA: "SMA/SMK sederajat", D3: "D-3", D4: "D-4", S1: "S-1", S2: "S-2" };
 export const PROVINCES = [

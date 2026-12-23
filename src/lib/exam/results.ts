@@ -41,3 +41,11 @@ export const loadReview = (userId: string, attemptId: string) =>
       from civitas.attempt_review(${attemptId})`);
     return { ...found, questions: [...questions] };
   });
+
+/** The last ranked tryout, as the starting point of the calculator. */
+export const loadLatestScore = (userId: string) =>
+  asUser(userId, async (tx) => {
+    const [row] = await tx.select({ twk: examAttempts.scoreTwk, tiu: examAttempts.scoreTiu, tkp: examAttempts.scoreTkp }).from(examAttempts)
+      .innerJoin(examPackages, eq(examPackages.id, examAttempts.packageId)).where(sql`${examPackages.isRanked} and ${examAttempts.status} <> 'IN_PROGRESS'`).orderBy(desc(examAttempts.submittedAt)).limit(1);
+    return row ?? null;
+  });

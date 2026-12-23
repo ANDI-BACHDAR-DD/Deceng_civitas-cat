@@ -17,7 +17,7 @@ function verdict({ latest, standing, formation }: Data): { title: string; text: 
   if (!latest) return { title: "Kamu belum mengerjakan tryout lengkap", text: "Hasil pertamamu akan muncul di sini: nilai per subtes, posisimu di antara peserta lain, dan topik yang perlu dilatih." };
   if (!latest.isPassedPg) return { title: `Nilaimu ${latest.total}, tetapi ada ambang batas yang belum terlewati`, text: "Satu subtes di bawah batas sudah cukup untuk gugur, berapa pun nilai totalnya." };
   const place = standing?.formation;
-  if (!place || !formation) return { title: `Nilaimu ${latest.total}, lolos ambang batas`, text: "Pilih formasi incaranmu di profil untuk melihat apakah nilaimu cukup untuk ikut SKB." };
+  if (!place || !formation) return { title: `Nilaimu ${latest.total}, lolos ambang batas`, text: "Pilih formasi incaranmu untuk melihat apakah nilaimu cukup untuk ikut SKB." };
   if (place.rank <= place.slots) return { title: `Nilaimu ${latest.total}, cukup untuk ikut SKB`, text: `Kamu di peringkat ${place.rank}, dan ${place.slots} teratas berhak ikut.` };
   const short = Math.max(0, (place.lastTotal ?? latest.total) - latest.total);
   return { title: `Nilaimu ${latest.total}, lolos ambang batas tetapi belum cukup untuk SKB`, text: `Kamu di peringkat ${place.rank}, sedangkan tempatnya ${place.slots}. ${short ? `Nilai terakhir yang masuk ${place.lastTotal}, ${short}\u00a0poin di atasmu.` : "Nilaimu sama dengan yang terakhir masuk, tetapi kalah pada TKP atau TIU."}` };
@@ -35,7 +35,7 @@ export default async function DashboardPage() {
       <section>
         <h1 className="max-w-3xl text-3xl leading-tight font-bold tracking-tight sm:text-4xl">{title}</h1>
         <p className="mt-3 max-w-2xl text-lg text-muted">{text}</p>
-        {!formation && <Button asChild className="mt-5"><Link href="/dashboard/profile">Pilih formasi incaran</Link></Button>}
+        {!formation && <Button asChild className="mt-5"><Link href="/dashboard/formations">Pilih formasi incaran</Link></Button>}
         {place && (
           <div className="mt-8">
             <Ladder rank={place.rank} participants={place.participants} slots={place.slots} />
@@ -69,7 +69,7 @@ export default async function DashboardPage() {
                 <div key={name} className="flex justify-between gap-4 py-2.5"><dt className="text-muted">{name}</dt><dd className="num font-semibold">{value}</dd></div>
               ))}
             </dl>
-            <p className="mt-4"><Link href="/dashboard/profile" className="font-medium underline underline-offset-4">Ganti formasi</Link></p>
+            <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-medium"><Link href="/dashboard/formations" className="underline underline-offset-4">Bandingkan dengan formasi lain</Link><Link href={`/dashboard/sscasn?formasi=${formation.id}`} className="underline underline-offset-4">Simulasikan pendaftaran</Link></p>
           </section>
         )}
       </div>

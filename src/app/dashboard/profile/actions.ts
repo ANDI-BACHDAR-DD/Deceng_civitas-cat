@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireMember } from "@/lib/auth";
 import { asUser } from "@/lib/db/client";
-import { EDUCATION_LEVELS, formations, profiles } from "@/lib/db/schema";
+import { formations, profiles } from "@/lib/db/schema";
 import { fieldErrors, type FormState } from "@/lib/form";
-import { PROVINCES } from "@/lib/labels";
+import { EDUCATION_LEVELS, PROVINCES } from "@/lib/labels";
 
 const schema = z.object({
   fullName: z.string().trim().min(2, "Masukkan minimal 2 karakter.").max(80, "Gunakan paling banyak 80 karakter."),

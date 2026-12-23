@@ -1,13 +1,15 @@
 import { bigint, boolean, integer, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import type { Figure, Shape } from "../bank/types";
+import { EDUCATION_LEVELS, type EducationLevel } from "../labels";
+import type { Biodata, Placement } from "../sscasn/schemas";
+import type { Documents } from "../sscasn/documents";
+import type { Finding } from "../sscasn/judge";
 
 // Mirrors supabase/migrations, which is the source of truth.
 export const civitas = pgSchema("civitas");
 const at = (name: string) => timestamp(name, { withTimezone: true });
 
-export const EDUCATION_LEVELS = ["SMA", "D3", "D4", "S1", "S2"] as const;
-export type EducationLevel = (typeof EDUCATION_LEVELS)[number];
 export const educationLevel = civitas.enum("education_level", EDUCATION_LEVELS);
 export const packageCategory = civitas.enum("package_category", ["SKD", "SKB", "REMEDIAL"]);
 export const subtest = civitas.enum("subtest", ["TWK", "TIU", "TKP", "SKB"]);
@@ -58,8 +60,10 @@ export const attemptAnswers = civitas.table("attempt_answers", {
 });
 
 export const sscasnSimulations = civitas.table("sscasn_simulations", {
-  id: uuid("id").primaryKey().defaultRandom(), userId: uuid("user_id").notNull(), formationId: uuid("formation_id").notNull(), documents: jsonb("documents").notNull(),
-  verdict: civitas.enum("verdict", ["MS", "TMS"])("verdict"), auditNotes: jsonb("audit_notes").notNull(), createdAt: at("created_at").notNull().defaultNow(),
+  id: uuid("id").primaryKey().defaultRandom(), userId: uuid("user_id").notNull(), formationId: uuid("formation_id").notNull(), documents: jsonb("documents").$type<Documents>().notNull().default({}),
+  verdict: civitas.enum("verdict", ["MS", "TMS"])("verdict"), auditNotes: jsonb("audit_notes").$type<Finding[]>().notNull().default([]),
+  biodata: jsonb("biodata").$type<Partial<Biodata>>().notNull().default({}), placement: jsonb("placement").$type<Placement>(),
+  checkedBy: text("checked_by").$type<"AI" | "SELF">(), checkedAt: at("checked_at"), updatedAt: at("updated_at").notNull().defaultNow(), createdAt: at("created_at").notNull().defaultNow(),
 });
 
 export const payments = civitas.table("payments", {

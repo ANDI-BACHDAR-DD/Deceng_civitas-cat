@@ -2,10 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { saveProfile } from "@/app/dashboard/profile/actions";
-import type { EducationLevel, formations, profiles } from "@/lib/db/schema";
+import type { formations, profiles } from "@/lib/db/schema";
 import { eligibility } from "@/lib/exam/eligibility";
 import type { FormState } from "@/lib/form";
-import { EDUCATION_NAME, PROVINCES } from "@/lib/labels";
+import { EDUCATION_NAME, PROVINCES, type EducationLevel } from "@/lib/labels";
 import { Field, FormMessage, Input, Select } from "./ui/field";
 import { SubmitButton } from "./ui/submit-button";
 

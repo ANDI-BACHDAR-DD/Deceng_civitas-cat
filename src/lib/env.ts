@@ -13,6 +13,12 @@ const schema = z.object({
   // The leaderboards. Without them, PostgreSQL counts the ranks.
   UPSTASH_REDIS_REST_URL: optional,
   UPSTASH_REDIS_REST_TOKEN: optional,
+  // Reads the example documents. Without it, applicants check their documents themselves.
+  GEMINI_API_KEY: optional,
+  GEMINI_MODEL: optional,
+  // "true" only when billing is on for that key. Google may use and read what is sent to the free tier, and asks not to
+  // send personal data there. Until then, a real applicant's documents never leave the site.
+  GEMINI_PAID: optional,
 });
 
 export type Env = z.infer<typeof schema>;

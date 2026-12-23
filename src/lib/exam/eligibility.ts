@@ -1,4 +1,4 @@
-import type { EducationLevel } from "../db/schema";
+import type { EducationLevel } from "../labels";
 
 const plain = (text: string) => text.toLowerCase().replace(/^(s-?[12]|d-?[34])\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
 
