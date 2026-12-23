@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { asServer, asUser, idOf, type Actor } from "../db/client";
-import { formations, sscasnSimulations } from "../db/schema";
+import { formations, profiles, sscasnSimulations } from "../db/schema";
 import { AppError } from "../errors";
 import { log } from "../log";
 import { supabaseForUser } from "../supabase/server";
@@ -49,6 +49,11 @@ export async function startSimulation(user: Owner, { formationId, biodata, sampl
   const id = await asServer(async (tx) => {
     const [formation] = await tx.select({ id: formations.id }).from(formations).where(eq(formations.id, formationId));
     if (!formation) throw new AppError(422, "NO_FORMATION", "Formasi ini sudah tidak ada. Pilih yang lain.");
+    // The examples are free for everyone. With their own documents, a free account gets one simulation.
+    if (!samples) {
+      const [account] = await tx.select({ used: profiles.freeCheckUsedAt, vip: sql<boolean>`civitas_private.is_vip(${user.id}, ${user.session ?? null})` }).from(profiles).where(eq(profiles.id, user.id));
+      if (account?.used && !account.vip) throw new AppError(403, "FREE_CHECK_USED", "Simulasi gratismu dengan dokumen sendiri sudah dipakai. Dengan VIP kamu bisa memulai lagi sepuasnya.");
+    }
     const mine = and(eq(sscasnSimulations.userId, user.id), sql`${sscasnSimulations.sessionKey} is not distinct from ${user.session ?? null}`);
     // Unfinished ones are replaced. Of the finished ones, the latest few stay as history.
     await tx.delete(sscasnSimulations).where(and(mine, isNull(sscasnSimulations.verdict)));

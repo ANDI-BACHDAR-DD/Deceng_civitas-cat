@@ -6,6 +6,8 @@ export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 const whole = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
 export const formatNumber = (n: number) => whole.format(n);
 
+export const formatRupiah = (n: number | bigint) => `Rp${whole.format(n)}`;
+
 const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "Asia/Jakarta" });
 export const formatDate = (date: Date) => day.format(date);
 

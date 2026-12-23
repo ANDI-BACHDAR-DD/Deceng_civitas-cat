@@ -119,3 +119,9 @@ CivitasCAT prepares CPNS applicants end-to-end: from simulating SSCASN administr
 - Question order comes from `civitas.question_place(attempt, question)`. The room and `attempt_review()` must sort alike.
 - `src/lib/exam/answer-queue.ts` has no React and no browser globals, so `test/room.test.ts` can drive it. The room component only draws and forwards.
 - The classic view keeps a choice as a draft until it is saved. That is on purpose, as in the real CAT. Say so wherever it can surprise.
+- VIP (phase 4): `civitas_private.is_vip(user, session)` is the only definition. Pages use `vip` from `requireMember()`, never `profile.isPro`. `is_pro` is recomputed from the payments by `refreshVip()`, never set by hand in code. A demo visitor's VIP is a payment with their `session_key`.
+- Payments: every status report, from the webhook, from `checkPayment()` or from the simulator, goes through `apply()` in `src/lib/payments.ts`. The amount and the order come from our row, never from the browser. The Midtrans account is shared, so `X-Override-Notification` must stay.
+- AI calls go through `askAi()` in `src/lib/ai.ts`. Never send a name, an email or an id. `factsOf()` is all the diagnosis may see.
+- Practice sets: `writeDrill()` must keep the second, keyless request. Never store a question the solver disagreed with. They are packages of the category REMEDIAL and need `drill`. `ensureBank()` does not touch them.
+- The mistake bank is the function `civitas.mistakes()`. A change to what counts as a mistake (0 points, or below 4 in TKP) belongs there and in `retryMistake()`.
+- Free limits: one ranked tryout in `startExam()`, one simulation with own documents in `startSimulation()` (`free_check_used_at`). The texts are in `src/lib/vip.ts`.

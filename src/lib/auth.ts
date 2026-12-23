@@ -27,17 +27,17 @@ export const currentUser = cache(async (): Promise<User | null> => {
 export const ensureProfile = (user: Pick<User, "id" | "email" | "name">) =>
   asServer((tx) => tx.execute(sql`select civitas_private.ensure_profile(${user.id}, ${user.email}, ${user.name})`));
 
-/** The signed-in user with their profile. Every dashboard page and action starts here. */
+/** The signed-in user with their profile, and whether they have VIP. Never read profile.isPro: a demo visitor's VIP is not in it. Every dashboard page and action starts here. */
 export const requireMember = cache(async (next = "/dashboard") => {
   const user = await currentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);
   await ensureBank();
-  const load = () => asUser(user.id, async (tx) => (await tx.select().from(profiles).where(eq(profiles.id, user.id)))[0]);
-  let profile = await load();
-  if (!profile) {
+  const load = () => asUser(user, async (tx) => (await tx.select({ profile: profiles, vip: sql<boolean>`civitas.am_vip()` }).from(profiles).where(eq(profiles.id, user.id)))[0]);
+  let member = await load();
+  if (!member) {
     await ensureProfile(user);
-    profile = await load();
+    member = await load();
   }
-  if (!profile) redirect("/login?error=account");
-  return { user, profile };
+  if (!member) redirect("/login?error=account");
+  return { user, ...member };
 });

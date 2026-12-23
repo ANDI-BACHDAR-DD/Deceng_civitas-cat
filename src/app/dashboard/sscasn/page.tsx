@@ -23,7 +23,7 @@ const STEPS = { formasi: "Formasi", biodata: "Biodata", dokumen: "Dokumen", mete
 type Step = keyof typeof STEPS;
 
 export default async function SscasnPage({ searchParams }: PageProps<"/dashboard/sscasn">) {
-  const { user, profile } = await requireMember("/dashboard/sscasn");
+  const { user, profile, vip } = await requireMember("/dashboard/sscasn");
   const { langkah, formasi } = await searchParams;
   const list = await asUser(user.id, (tx) => tx.select().from(formations).orderBy(formations.positionTitle, formations.agencyName));
   const { current, earlier } = await loadSimulations(user);
@@ -34,7 +34,7 @@ export default async function SscasnPage({ searchParams }: PageProps<"/dashboard
       <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Simulasi pendaftaran SSCASN</h1>
         <p className="mt-3 mb-10 max-w-2xl text-lg text-muted">Banyak pelamar gugur sebelum ujian karena dokumennya. Latih pendaftarannya di sini, lalu lihat apakah berkasnya Memenuhi Syarat (MS) atau Tidak Memenuhi Syarat (TMS) menurut aturan 2026.</p>
-        <StartForms formations={list} initial={wanted ?? profile.targetFormationId ?? ""} isDemo={user.isDemo} ai={aiAccess() !== "off"} />
+        <StartForms formations={list} initial={wanted ?? profile.targetFormationId ?? ""} isDemo={user.isDemo} ai={aiAccess() !== "off"} used={!vip && !!profile.freeCheckUsedAt} />
         {current && <p className="mt-12"><Link href="/dashboard/sscasn" className="font-medium underline underline-offset-4">Kembali ke simulasi yang sedang berjalan</Link></p>}
       </div>
     );

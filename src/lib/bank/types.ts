@@ -37,4 +37,6 @@ export type Question = { id: string; order: number; subtest: Subtest; topic: str
 export type Package = {
   id: string; slug: string; title: string; description: string; category: Category; minutes: number;
   isFree: boolean; isRanked: boolean; passing: { twk: number; tiu: number; tkp: number } | null; questions: Question[];
+  /** Only for a practice set written by the AI: the one topic it is about. */
+  drill?: { subtest: Subtest; topic: string };
 };

@@ -2,16 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { Bubble } from "@/components/exam/bubble";
-import { Drawing, QuestionFigure } from "@/components/exam/figure";
+import { AnswerKey } from "@/components/exam/answer-key";
 import { ScoreBars, scoreRows } from "@/components/exam/score-bars";
 import { FormationStanding } from "@/components/exam/standing";
+import { DiagnosisPanel } from "@/components/practice/diagnosis";
+import { DrillPanel } from "@/components/practice/drill-panel";
+import { TopicAnalysis } from "@/components/practice/topic-analysis";
 import { Button } from "@/components/ui/button";
+import { aiConfigured } from "@/lib/ai";
 import { requireMember } from "@/lib/auth";
 import type { Subtest } from "@/lib/bank/types";
 import { loadReview, type ReviewedQuestion } from "@/lib/exam/results";
 import { verdict } from "@/lib/exam/verdict";
 import { SUBTEST_NAME } from "@/lib/labels";
+import { analyse, canDrill, topicToDrill } from "@/lib/practice/analysis";
+import { savedDiagnosis } from "@/lib/practice/diagnose";
 import { cn, formatDate, formatDuration, formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Pembahasan" };
@@ -30,7 +35,7 @@ export default async function ResultPage({ params, searchParams }: PageProps<"/d
   const { attemptId } = await params;
   const { soal } = await searchParams;
   if (!z.uuid().safeParse(attemptId).success) notFound();
-  const { user } = await requireMember(`/dashboard/results/${attemptId}`);
+  const { user, vip } = await requireMember(`/dashboard/results/${attemptId}`);
   const review = await loadReview(user, attemptId);
   if (!review) notFound();
   const { attempt, pack, questions, standing, formation, total } = review;
@@ -60,6 +65,11 @@ export default async function ResultPage({ params, searchParams }: PageProps<"/d
       </div>
     );
   }
+  const topics = analyse(questions);
+  const drillable = topics.filter((t) => canDrill(t.topic) && t.points < t.max);
+  // A set about one topic has nothing to compare.
+  const varied = topics.length > 1;
+  const diagnosis = varied ? await savedDiagnosis(user, review) : null;
   // Without a choice, start at the first question that lost points.
   const wanted = questions.find((q) => q.order === Number(soal)) ?? questions.find((q) => q.score < 5) ?? questions[0]!;
   const at = questions.indexOf(wanted);
@@ -76,7 +86,15 @@ export default async function ResultPage({ params, searchParams }: PageProps<"/d
         </section>
       )}
 
-      <h2 className="mt-14 text-2xl font-bold tracking-tight">Pembahasan</h2>
+      {varied && (
+        <div className="mt-14 space-y-14">
+          <TopicAnalysis topics={topics} earlier={review.earlier} minutes={pack.durationMinutes} questions={questions.length} />
+          {(diagnosis || (aiConfigured() && total > 0)) && <DiagnosisPanel attemptId={attemptId} saved={diagnosis} />}
+        </div>
+      )}
+      {topicToDrill(topics) && <div className="mt-14"><DrillPanel key={attemptId} vip={vip} topics={drillable} /></div>}
+
+      <h2 id="pembahasan" className="mt-14 scroll-mt-6 text-2xl font-bold tracking-tight">Pembahasan</h2>
       <div className="mt-5 grid items-start gap-10 lg:grid-cols-[1fr_21rem]">
         <article aria-labelledby="question" className="min-w-0 rounded-lg border-2 border-print">
           <header className="flex flex-wrap items-baseline gap-x-3 rounded-t-[5px] border-b-2 border-print bg-print-soft px-4 py-3 sm:px-6">
@@ -85,23 +103,7 @@ export default async function ResultPage({ params, searchParams }: PageProps<"/d
             <p className="num ml-auto font-semibold">{wanted.score} dari 5 poin</p>
           </header>
           <div className="space-y-6 p-4 sm:p-6">
-            <p className="text-lg leading-relaxed whitespace-pre-line">{wanted.text}</p>
-            {wanted.figure && <QuestionFigure figure={wanted.figure} />}
-            <ul className="space-y-1">
-              {wanted.options.map((o) => (
-                <li key={o.id} className={cn("flex items-center gap-3 rounded-md px-2 py-2", o.score === 5 && "bg-ok-soft")}>
-                  <Bubble label={o.label} filled={o.id === wanted.selected} />
-                  {o.figure && <Drawing shapes={o.figure} className="size-12 shrink-0" />}
-                  <span className="min-w-0 flex-1 leading-snug">{o.text}{o.id === wanted.selected && <span className="ml-2 text-sm font-semibold text-muted">jawabanmu</span>}</span>
-                  <span className="num shrink-0 text-sm font-semibold">{o.score} poin</span>
-                </li>
-              ))}
-            </ul>
-            <div className="border-t pt-5">
-              <h4 className="font-bold">Pembahasan</h4>
-              <p className="mt-1 leading-relaxed">{wanted.explanation}</p>
-              <p className="mt-3 text-sm text-muted">{wanted.selected ? `Kamu menjawab dalam ${formatDuration(wanted.seconds)}.` : "Kamu tidak menjawab soal ini."}</p>
-            </div>
+            <AnswerKey question={wanted} byAi={pack.category === "REMEDIAL"}><p className="mt-3 text-sm text-muted">{wanted.selected ? `Kamu menjawab dalam ${formatDuration(wanted.seconds)}.` : "Kamu tidak menjawab soal ini."}</p></AnswerKey>
             <nav aria-label="Soal lain" className="flex justify-between gap-4 font-medium">
               {at > 0 ? <Link href={href(questions[at - 1]!)} scroll={false} className="underline underline-offset-4">Soal {questions[at - 1]!.order}</Link> : <span />}
               {at < questions.length - 1 && <Link href={href(questions[at + 1]!)} scroll={false} className="underline underline-offset-4">Soal {questions[at + 1]!.order}</Link>}

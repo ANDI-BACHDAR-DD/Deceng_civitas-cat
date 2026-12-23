@@ -51,13 +51,18 @@ export async function startExam(actor: Actor, packageId: string): Promise<Starte
   await closeExpired(actor);
   const started = await asServer(async (tx): Promise<Started> => {
     // The lock on the profile makes a double click, or two tabs, start one exam and find it the second time.
-    const [profile] = await tx.select().from(profiles).where(eq(profiles.id, idOf(actor))).for("update");
+    const [profile] = await tx.select({ id: profiles.id, targetFormationId: profiles.targetFormationId, vip: sql<boolean>`civitas_private.is_vip(${idOf(actor)}, ${sessionOf(actor)})` }).from(profiles).where(eq(profiles.id, idOf(actor))).for("update");
     const [pack] = await tx.select().from(examPackages).where(eq(examPackages.id, packageId));
     if (!profile || !pack) throw new AppError(404, "NO_PACKAGE", "Paket ini tidak ditemukan.");
     const [running] = await tx.select().from(examAttempts).where(and(eq(examAttempts.status, "IN_PROGRESS"), mine(actor)));
     if (running?.packageId === packageId) return { attemptId: running.id, expiresAt: running.expiresAt, resumed: true };
     if (running) throw new AppError(409, "ANOTHER_EXAM", "Kamu masih mengerjakan ujian lain. Selesaikan dulu ujian itu.");
-    if (!pack.isFree && !profile.isPro) throw new AppError(403, "VIP_ONLY", "Paket ini hanya untuk anggota VIP.");
+    if (!pack.isFree && !profile.vip) throw new AppError(403, "VIP_ONLY", "Paket ini hanya untuk anggota VIP.");
+    // One full tryout is free. A demo visitor has their own, whatever the prepared history holds.
+    if (pack.isRanked && !profile.vip) {
+      const used = await tx.select({ id: examAttempts.id }).from(examAttempts).innerJoin(examPackages, eq(examPackages.id, examAttempts.packageId)).where(and(eq(examPackages.isRanked, true), mine(actor))).limit(1);
+      if (used.length) throw new AppError(403, "FREE_TRYOUT_USED", "Tryout lengkap gratismu sudah dipakai. Dengan VIP kamu bisa mengulanginya sepuasnya.");
+    }
     const [attempt] = await tx.insert(examAttempts).values({
       userId: profile.id, sessionKey: sessionOf(actor), packageId, formationId: profile.targetFormationId, startedAt: sql`now()`, expiresAt: sql`now() + make_interval(mins => ${pack.durationMinutes})`,
     }).returning({ id: examAttempts.id, expiresAt: examAttempts.expiresAt });

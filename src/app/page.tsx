@@ -5,6 +5,7 @@ import { Ladder } from "@/components/exam/ladder";
 import { SampleExam } from "@/components/landing/sample-exam";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
+import { Plans } from "@/components/vip/plans";
 import { FORMATIONS } from "@/lib/bank/formations";
 import { PACKAGES } from "@/lib/bank/index";
 import { DEMO_PROFILE, demoRuns } from "@/lib/demo/data";
@@ -82,23 +83,23 @@ export default function HomePage() {
         </section>
 
         <section className="border-t">
-          <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-2">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">Sudah bisa dipakai</h2>
-              <ul className="mt-4 list-disc space-y-2 pl-5 marker:text-print">
-                <li>{formatNumber(total)} soal dengan pembahasan: SKD lengkap, SKD mini, dan SKB Pranata Komputer</li>
-                <li>Ruang ujian dengan waktu yang dijaga server, dua tampilan, dan jawaban yang tersimpan sendiri</li>
-                <li>Hasil tryout per subtes dan per topik, dengan pembahasan setiap soal</li>
-                <li>Kalkulator peluang ikut SKB di {FORMATIONS.length} formasi simulasi</li>
-                <li>Simulasi pendaftaran SSCASN dengan aturan dokumen 2026, latihan menempatkan meterai, dan pemeriksaan berkas contoh oleh AI</li>
-              </ul>
-            </div>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">Sedang dibangun</h2>
-              <ul className="mt-4 list-disc space-y-2 pl-5 marker:text-line">
-                <li>Bank kesalahan, latihan tambahan dari AI, dan paket VIP</li>
-              </ul>
-            </div>
+          <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
+            <h2 className="text-3xl font-bold tracking-tight">Dari pendaftaran sampai soal yang masih salah</h2>
+            <ul className="mt-6 grid list-disc gap-x-14 gap-y-3 pl-5 marker:text-print md:grid-cols-2">
+              <li>{formatNumber(total)} soal dengan pembahasan: SKD lengkap, SKD mini, dan SKB Pranata Komputer</li>
+              <li>Ruang ujian dengan waktu yang dijaga server, dua tampilan, dan jawaban yang tersimpan sendiri</li>
+              <li>Hasil tryout per subtes dan per topik, dengan pembahasan setiap soal</li>
+              <li>Diagnosis AI, bank kesalahan dengan mode ulangi, dan latihan AI untuk topik terlemah</li>
+              <li>Kalkulator peluang ikut SKB di {FORMATIONS.length} formasi simulasi</li>
+              <li>Simulasi pendaftaran SSCASN dengan aturan dokumen 2026, latihan menempatkan meterai, dan pemeriksaan berkas contoh oleh AI</li>
+            </ul>
+          </div>
+        </section>
+
+        <section className="bg-ground">
+          <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
+            <h2 className="mb-8 text-3xl font-bold tracking-tight">Mulai gratis, bayar kalau perlu lebih</h2>
+            <Plans />
           </div>
         </section>
       </main>

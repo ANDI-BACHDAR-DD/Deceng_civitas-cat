@@ -4,6 +4,7 @@ import { asServer } from "@/lib/db/client";
 import { countQuestions } from "@/lib/demo/seed";
 import { env } from "@/lib/env";
 import { log } from "@/lib/log";
+import { midtransConfig } from "@/lib/midtrans";
 import { redis } from "@/lib/redis";
 import { aiAccess } from "@/lib/sscasn/verify";
 
@@ -13,9 +14,9 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const config = (() => {
     try {
-      return { env: "ok" as const, demo: !!env().DEMO_PASSWORD, ai: aiAccess() };
+      return { env: "ok" as const, demo: !!env().DEMO_PASSWORD, ai: aiAccess(), payments: !midtransConfig() ? "off" : midtransConfig()!.production ? "production" : "sandbox" };
     } catch {
-      return { env: "missing" as const, demo: false, ai: "off" as const };
+      return { env: "missing" as const, demo: false, ai: "off" as const, payments: "off" };
     }
   })();
   let database: "ok" | string = "skipped";

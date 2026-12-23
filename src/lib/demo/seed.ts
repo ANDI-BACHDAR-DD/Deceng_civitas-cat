@@ -3,7 +3,7 @@ import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { DEMO_FORMATION } from "../bank/formations";
 import { PACKAGES, stableId } from "../bank/index";
 import { asServer } from "../db/client";
-import { attemptAnswers, examAttempts, payments, profiles, sscasnSimulations } from "../db/schema";
+import { attemptAnswers, examAttempts, mistakeRetries, payments, profiles, sscasnSimulations } from "../db/schema";
 import { recordScore } from "../exam/leaderboard";
 import { meetsPassingGrade, scoreExam } from "../exam/scoring";
 import { DEMO_PROFILE, demoRuns } from "./data";
@@ -34,7 +34,8 @@ export async function seedDemo({ userId, olderThanMinutes, now = new Date() }: {
     const old = new Date(now.getTime() - VISIT_HOURS * 60 * MINUTE);
     await tx.delete(examAttempts).where(and(eq(examAttempts.userId, userId), or(isNull(examAttempts.sessionKey), lt(examAttempts.startedAt, old))));
     await tx.delete(sscasnSimulations).where(and(eq(sscasnSimulations.userId, userId), or(isNull(sscasnSimulations.sessionKey), lt(sscasnSimulations.updatedAt, old))));
-    await tx.delete(payments).where(eq(payments.userId, userId));
+    await tx.delete(payments).where(and(eq(payments.userId, userId), or(isNull(payments.sessionKey), lt(payments.createdAt, old))));
+    await tx.delete(mistakeRetries).where(and(eq(mistakeRetries.userId, userId), lt(mistakeRetries.answeredAt, old)));
     await tx.insert(examAttempts).values(runs.map((r) => ({
       id: r.id, userId, packageId: r.packageId, formationId: DEMO_FORMATION.id, status: "SUBMITTED" as const, startedAt: r.started, expiresAt: r.expires, submittedAt: r.submitted,
       scoreTwk: r.scores.twk, scoreTiu: r.scores.tiu, scoreTkp: r.scores.tkp, isPassedPg: r.passed, tabSwitchCount: r.tabs,
@@ -51,4 +52,4 @@ export async function seedDemo({ userId, olderThanMinutes, now = new Date() }: {
 }
 
 /** How many questions the database holds, for the deploy check. */
-export const countQuestions = () => asServer(async (tx) => (await tx.execute<{ n: number }>(sql`select count(*)::int as n from civitas.questions`))[0]!.n);
+export const countQuestions = () => asServer(async (tx) => (await tx.execute<{ n: number }>(sql`select count(*)::int as n from civitas.questions q join civitas.exam_packages p on p.id = q.package_id where p.category <> 'REMEDIAL'`))[0]!.n);

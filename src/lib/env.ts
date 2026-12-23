@@ -19,6 +19,12 @@ const schema = z.object({
   // "true" only when billing is on for that key. Google may use and read what is sent to the free tier, and asks not to
   // send personal data there. Until then, a real applicant's documents never leave the site.
   GEMINI_PAID: optional,
+  // Midtrans Snap. Without them nobody can pay, and the demo's simulated payment still works.
+  MIDTRANS_SERVER_KEY: optional,
+  NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: optional,
+  // Signs the notifications of merchant accounts made since 28 October 2026. Older accounts use the server key.
+  MIDTRANS_SIGNATURE_KEY: optional,
+  MIDTRANS_IS_PRODUCTION: optional,
 });
 
 export type Env = z.infer<typeof schema>;

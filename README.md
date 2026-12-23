@@ -6,9 +6,9 @@ The interface is in Indonesian, because its users are. Press "Buka demo tanpa da
 
 **Live:** https://civitas-cat.vercel.app
 
-**Try this:** start "Mini Tryout SKD 1" and turn off your network halfway through. Keep answering, turn it on again, and hand in. Then open "Simulasi SSCASN" and start with "Berkas bermasalah". Drag the duty stamp to where it belongs, then have the documents checked and see the four reasons this application would be rejected. Under "Formasi", type a higher TIU score and watch which formations come within reach.
+**Try this:** start "Mini Tryout SKD 1" and turn off your network halfway through. Keep answering, turn it on again, and hand in. Open the second full tryout to see the topic radar and the AI's diagnosis. Under "Jadi VIP", simulate the payment, then let the AI write five questions on your weakest topic. Then open "Simulasi SSCASN" and start with "Berkas bermasalah". Drag the duty stamp to where it belongs, then have the documents checked and see the four reasons this application would be rejected. Under "Formasi", type a higher TIU score and watch which formations come within reach.
 
-**Status:** phase 3 of 4. There is a question bank, the exam room, scoring, rankings, a formation explorer and the registration simulator. AI drills, a mistake bank and payments (phase 4) are next.
+**Status:** all four phases are done. Payments run in the Midtrans sandbox.
 
 CivitasCAT is not connected to BKN, the Ministry of PANRB or SSCASN. Quotas, applicant numbers and competitors are simulated. All questions were written for this project.
 
@@ -22,6 +22,8 @@ flowchart LR
   app -->|"asServer: scoring, bank, demo"| pg
   pg -->|"standings view, on a lost or old copy"| redis[("Upstash Redis<br/>sorted sets")]
   app -->|"rank = ZCOUNT(above) + 1"| redis
+  app -->|"questions, topic totals, example documents"| gemini["Gemini"]
+  midtrans["Midtrans"] -->|"signed notifications"| app
   browser -->|"own folder only"| storage[("Private bucket<br/>sscasn-docs")]
 ```
 
@@ -99,6 +101,56 @@ flowchart TD
 
 **The rules are those of 2026.** For this selection, BKN merged the application letter with the statement and no longer asks for a diploma or a photo. It accepts paper and electronic stamps, and these follow opposite rules: a signature must run over the edge of a paper stamp, and must not touch an electronic one. The spec was written for the older rules.
 
+## Practising what went wrong
+
+```mermaid
+flowchart LR
+  exam["Finished exams"] --> topics["analyse(): points and time per topic"]
+  exam --> bank["Mistake bank<br/>civitas.mistakes()"]
+  topics --> diagnosis["Diagnosis<br/>AI sees totals only"]
+  topics --> write["AI writes 8 questions"]
+  write --> code["Code drops duplicates,<br/>copies, lettered hints"]
+  code --> solve["AI solves them<br/>without the key"]
+  solve -->|"same answer, up to 5"| pack["REMEDIAL package"]
+  solve -->|"another answer"| bin["Dropped"]
+  pack --> exam
+  bank --> retry["Retry with the key<br/>after each answer"]
+```
+
+**The AI has to pass its own test.** A model writes questions with their key. In a second request it solves them with shuffled options and no key, and also says whether each question is sound. A question stays only when both answers agree. Fewer than three left means no set at all. This does not make a wrong question impossible, so the review of a practice set says who wrote it.
+
+**A practice set is an ordinary exam package.** It uses the same clock, scoring, review and answer key trigger as the rest, and holds nothing about the person who asked. So it is offered to the next member who needs that topic, which saves requests.
+
+**The diagnosis gets totals, not people.** Gemini receives points and seconds per topic. Sentences with numbers of its own are removed, because the page already shows the right ones, and a topic that is not in the exam is dropped.
+
+**A mistake is gone when it is right again.** The bank is not a table that can go stale. A query looks at the latest answer to every question, in an exam or in the bank. Its key closes while the same package is being taken.
+
+## Payments
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as Server
+  participant M as Midtrans
+  participant P as PostgreSQL
+  B->>S: POST /api/payments/vip
+  S->>P: insert payment (PENDING), profile locked
+  S->>M: Snap token for this order and price
+  S-->>B: token, opens the popup
+  M->>S: POST /api/webhooks/midtrans
+  S->>S: SHA-512 over order, status, amount and secret
+  S->>P: lock payment, record (transaction, status), change payment, recompute VIP
+  B->>S: POST /api/payments/status, every 5 seconds
+  S->>M: only if no notification has come: GET status
+```
+
+- **What the popup says proves nothing.** VIP comes from a signed notification, or from our own request to Midtrans when the notification is late.
+- **Copies change nothing.** Midtrans repeats notifications. (transaction, status) is unique, and is stored in the same transaction as the change.
+- **VIP is worked out from the payments**, so a refund ends it, unless another payment is still paid.
+- **The demo button** sends two signed notifications through the same code. The VIP it gives belongs to that visit.
+
+Free accounts get one full tryout and one registration with their own documents. The short tryout, the mistake bank and the example documents have no limit.
+
 ## Scoring
 
 | Subtest | Questions | Points per question | Limit | Maximum |
@@ -119,7 +171,9 @@ General applicants, KepmenPANRB 674/2026. All three limits have to be met at onc
 - **Documents of 2026:** identity card, transcript and one letter. The spec asked for a diploma, which is no longer uploaded.
 - **Gemini 3.6 Flash** instead of 2.5, which Google no longer offers to new keys.
 - **Seeding is part of the app.** The bank writes itself on the first visit after a deploy, so a corrected question needs no migration.
-- **A review page** was planned for phase 4. A simple one is already here, so the bank can be read.
+- **`payments.status` has three more values**, for payments that expire, are cancelled or refunded, and a separate table keeps the notifications.
+- **VIP is paid once.** The spec has a yes or no for VIP and no end date, so there is no subscription.
+- **Figure questions get no AI drill.** They need drawings, so the next weakest topic is offered.
 
 ## Run it locally
 
@@ -149,4 +203,4 @@ psql "$ADMIN_DATABASE_URL" -v demo_password_hash="'<bcrypt hash of DEMO_PASSWORD
 npm test
 ```
 
-They rebuild a throwaway database from the real migrations and run against real PostgreSQL and Redis: answer keys, scoring, rankings, row-level security, storage rules, the exam room with its time limit, lost connections, the document rules and the demo. No test calls Gemini.
+They rebuild a throwaway database from the real migrations and run against real PostgreSQL and Redis: answer keys, scoring, rankings, row-level security, storage rules, the exam room with its time limit, lost connections, the document rules, the demo, the mistake bank, the AI drill and payments. No test calls Gemini or Midtrans.

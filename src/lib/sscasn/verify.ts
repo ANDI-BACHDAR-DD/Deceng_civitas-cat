@@ -3,13 +3,14 @@ import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import type { LanguageModel } from "ai";
 import { asServer, idOf, type Actor } from "../db/client";
-import { sscasnSimulations } from "../db/schema";
+import { profiles, sscasnSimulations } from "../db/schema";
 import { env } from "../env";
 import { AppError } from "../errors";
 import { rateLimit } from "../rate-limit";
 import { KINDS, type DocumentKind, type Documents, type StoredDocument } from "./documents";
 import { judge, type Finding, type SelfChecks, type Verdict } from "./judge";
-import { geminiModels, READING_VERSION, readDocument } from "./read";
+import { geminiModels } from "../ai";
+import { READING_VERSION, readDocument } from "./read";
 import { READINGS, type Readings } from "./reading";
 import { readSample } from "./samples";
 import { biodataSchema } from "./schemas";
@@ -78,5 +79,7 @@ export async function verify(user: Actor, request: Request, models: () => Langua
     // Reading takes seconds. If something was changed in the meantime, this verdict is about documents that are gone.
     .where(and(eq(sscasnSimulations.id, simulation.id), eq(sscasnSimulations.userId, idOf(user)), sql`${sscasnSimulations.updatedAt}::text = ${version}`)).returning({ id: sscasnSimulations.id }));
   if (!saved.length) throw new AppError(409, "CHANGED", "Datanya berubah saat sedang diperiksa. Periksa sekali lagi.");
+  // From here on, the free simulation is used. Checking the same one again after a correction stays free.
+  if (!onlySamples(documents)) await asServer((tx) => tx.update(profiles).set({ freeCheckUsedAt: sql`coalesce(${profiles.freeCheckUsedAt}, now())` }).where(eq(profiles.id, idOf(user))));
   return result;
 }

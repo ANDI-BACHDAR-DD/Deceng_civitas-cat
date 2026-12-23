@@ -35,13 +35,16 @@ function build(slug: string, order: number, subtest: Subtest, draft: Draft): Que
   };
 }
 
-function pack(meta: Omit<Package, "id" | "questions">, parts: Partial<Record<Subtest, Draft[]>>): Package {
+export function pack(meta: Omit<Package, "id" | "questions">, parts: Partial<Record<Subtest, Draft[]>>): Package {
   const drafts = (Object.entries(parts) as [Subtest, Draft[]][]).flatMap(([subtest, list]) => list.map((draft) => ({ subtest, draft })));
   return { ...meta, id: stableId(meta.slug), questions: drafts.map(({ subtest, draft }, i) => build(meta.slug, i + 1, subtest, draft)) };
 }
 
 /** KepmenPANRB 674/2026, general applicants: 30 TWK, 35 TIU and 45 TKP questions in 100 minutes. */
 export const SKD_PASSING = { twk: 65, tiu: 80, tkp: 166 } as const;
+
+/** Every topic there is, by subtest. */
+export const topicsOf = (subtest: Subtest) => [...new Set(PACKAGES.flatMap((p) => p.questions).filter((q) => q.subtest === subtest).map((q) => q.topic))];
 
 export const PACKAGES: Package[] = [
   pack({ slug: "skd-lengkap-1", title: "Tryout SKD Lengkap 1", category: "SKD", minutes: 100, isFree: true, isRanked: true, passing: SKD_PASSING,

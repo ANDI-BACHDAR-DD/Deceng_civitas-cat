@@ -9,6 +9,7 @@ import { closeExpired } from "@/lib/exam/engine";
 import { loadDashboard, loadRunning } from "@/lib/exam/results";
 import { verdict } from "@/lib/exam/verdict";
 import { log } from "@/lib/log";
+import { topicToDrill } from "@/lib/practice/analysis";
 import { cn, formatDate, formatNumber, formatTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dasbor" };
@@ -16,12 +17,12 @@ export const metadata: Metadata = { title: "Dasbor" };
 const FULL = { twk: 30, tiu: 35, tkp: 45 };
 
 export default async function DashboardPage() {
-  const { user, profile } = await requireMember();
+  const { user, profile, vip } = await requireMember();
   // Exams of people who never came back are closed by whoever visits next. There is no background job to forget about.
   after(() => closeExpired(undefined, 20).catch((error: unknown) => log("warn", "exam.sweep_failed", { error })));
   await closeExpired(user);
   const [data, running] = await Promise.all([loadDashboard(user, profile.targetFormationId), loadRunning(user)]);
-  const { latest, standing, formation, attempts, packages, topics } = data;
+  const { latest, standing, formation, attempts, packages, topics, mistakes } = data;
   const { title, text } = verdict(latest, standing, formation !== null);
   const place = standing?.formation;
   const weakest = topics.slice(0, 6);
@@ -81,6 +82,10 @@ export default async function DashboardPage() {
               );
             })}
           </ul>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            {mistakes > 0 && <Button asChild><Link href="/dashboard/mistakes">Perbaiki {mistakes} soal yang salah</Link></Button>}
+            {topicToDrill(topics) && <Button asChild variant="outline"><Link href={vip ? "/dashboard/mistakes#latihan-ai" : "/dashboard/vip"}>{vip ? "Buat latihan AI" : "Latihan AI dengan VIP"}</Link></Button>}
+          </div>
         </section>
       )}
 
@@ -107,7 +112,7 @@ export default async function DashboardPage() {
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[40rem] text-left">
               <thead className="text-sm text-muted"><tr className="border-b-2 border-print">{["Tryout", "Tanggal", "TWK", "TIU", "TKP", "Total", "Hasil"].map((h) => <th key={h} scope="col" className="py-2 pr-4 font-medium">{h}</th>)}</tr></thead>
-              <tbody>{attempts.map((a) => {
+              <tbody>{attempts.slice(0, 20).map((a) => {
                 const under = (score: number, limit: number | null) => limit !== null && score < limit && "font-bold text-danger";
                 return (
                   <tr key={a.id} className="border-b">
