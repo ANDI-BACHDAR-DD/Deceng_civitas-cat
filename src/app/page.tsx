@@ -112,7 +112,7 @@ export default function HomePage() {
               <p className="mt-1 text-muted">Full-stack engineer, Yogyakarta</p>
             </div>
             <div className="max-w-2xl space-y-4 leading-relaxed">
-              <p>Saya mahasiswa Magister Teknologi Informasi di Universitas Gadjah Mada, dan pernah menjadi back end developer freelance di PT Stechoq Robotika Indonesia.</p>
+              <p>Saya mahasiswa Magister Teknologi Informasi di Universitas Gadjah Mada.</p>
               <p>CivitasCAT adalah proyek portofolio saya tentang ujian yang waktunya dijaga server, penilaian yang mengikuti peraturan, latihan AI yang diperiksa ulang sebelum ditampilkan, dan pembayaran lewat webhook.</p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <Button asChild><a href={AUTHOR.portfolio} target="_blank" rel="me noopener noreferrer">Lihat portofolio</a></Button>
