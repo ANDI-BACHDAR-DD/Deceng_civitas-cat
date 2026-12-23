@@ -143,10 +143,13 @@ const SELF_FIX: Record<SelfCheckId, string> = {
   "letter-statement": "Gabungkan pernyataan ke dalam surat lamaran.", "letter-signed": "Tanda tangani surat sebelum membubuhkan e-Meterai.", "letter-stamp": "Pasang meterai Rp10.000 yang baru sesuai latihan di langkah Meterai.",
 };
 
+/** Only the first letter: KTP stays KTP. */
+const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
 function bySelf(kind: DocumentKind, self: SelfChecks, add: (id: string, status: Finding["status"], title: string, detail: string, fix?: string) => void) {
   for (const [id, { kind: of, text }] of Object.entries(SELF_CHECKS) as [SelfCheckId, (typeof SELF_CHECKS)[SelfCheckId]][]) {
     if (of !== kind) continue;
     const answer = self[id];
-    add(id, answer === undefined ? "unknown" : answer ? "ok" : "fail", DOCUMENTS[kind].name, answer === undefined ? `Belum diperiksa: ${text.toLowerCase()}.` : answer ? `${text}.` : `Belum terpenuhi: ${text.toLowerCase()}.`, SELF_FIX[id]);
+    add(id, answer === undefined ? "unknown" : answer ? "ok" : "fail", DOCUMENTS[kind].name, answer === undefined ? `Belum diperiksa: ${lower(text)}.` : answer ? `${text}.` : `Belum terpenuhi: ${lower(text)}.`, SELF_FIX[id]);
   }
 }

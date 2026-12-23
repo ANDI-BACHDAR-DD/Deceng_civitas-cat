@@ -117,6 +117,7 @@ describe("the verdict", () => {
     expect(decide({ readings: {}, self: all }).verdict).toBe("MS");
     expect(decide({ readings: {}, self: { ...all, "letter-signed": false } }).verdict).toBe("TMS");
     expect(decide({ readings: {}, self: {} }).verdict).toBeNull();
+    expect(decide({ readings: {}, self: { ...all, "ktp-name": false } }).findings.find((f) => f.id === "ktp-name")!.detail).toBe("Belum terpenuhi: nama di biodata sama persis dengan nama di KTP.");
   });
 
   test("names are compared as people, not as strings", () => {
