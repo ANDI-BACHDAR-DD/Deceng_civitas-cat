@@ -6,7 +6,7 @@ import { ensureBank } from "@/lib/bank/load";
 import { asUser } from "@/lib/db/client";
 import { seedDemo } from "@/lib/demo/seed";
 import { startExam, submitExam } from "@/lib/exam/engine";
-import { signatureFor, verifySignature } from "@/lib/midtrans";
+import { keyKind, signatureFor, verifySignature } from "@/lib/midtrans";
 import { checkPayment, handleNotification, loadPayments, outcomeOf, simulatePayment, startCheckout } from "@/lib/payments";
 import { SAMPLE_BIODATA } from "@/lib/sscasn/samples";
 import { startSimulation } from "@/lib/sscasn/store";
@@ -166,6 +166,13 @@ describe("asking Midtrans ourselves", () => {
     expect(await refused(checkPayment(user, paymentId))).toBe("PAYMENT_UNAVAILABLE");
     expect(await isPro(user.id)).toBe(false);
   });
+});
+
+test("the log can name the kind of a wrong key without showing it", () => {
+  expect(keyKind("SB-Mid-server-abc123")).toBe("SB-Mid-server-");
+  expect(keyKind("Mid-client-abc123")).toBe("Mid-client-");
+  expect(keyKind(" Mid-server-abc123")).toBe("Mid-server-, with spaces or quotes");
+  expect(keyKind("G123456789")).toBe("no Midtrans key prefix");
 });
 
 describe("what VIP opens", () => {

@@ -28,6 +28,12 @@ export function verifySignature(input: { orderId: string; statusCode: string; gr
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
+/** What sort of key this is, by its public prefix. Never any other part of it. */
+export function keyKind(key: string): string {
+  const kind = /^(SB-)?Mid-(server|client)-/.exec(key.trim())?.[0] ?? "no Midtrans key prefix";
+  return /\s|["']/.test(key) ? `${kind}, with spaces or quotes` : kind;
+}
+
 type SnapRequest = { orderId: string; amount: number; hours: number; item: string; customer: { name: string; email: string }; finishUrl: string; notificationUrl: string };
 
 /** Asks Midtrans for a Snap token, which opens the payment popup on the page. */
@@ -55,7 +61,8 @@ export async function createSnapToken(config: MidtransConfig, request: SnapReque
   }
   const data = (await response.json().catch(() => ({}))) as { token?: string; error_messages?: string[] };
   if (!response.ok || !data.token) {
-    log("error", "midtrans.snap_failed", { status: response.status, messages: data.error_messages });
+    // 401 means the server key is wrong. Its kind says which mistake was made, and is no secret.
+    log("error", "midtrans.snap_failed", { status: response.status, messages: data.error_messages, ...(response.status === 401 && { key: keyKind(config.serverKey) }) });
     throw unavailable();
   }
   return data.token;
