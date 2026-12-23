@@ -6,6 +6,7 @@ import { SampleExam } from "@/components/landing/sample-exam";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Plans } from "@/components/vip/plans";
+import { AUTHOR } from "@/lib/author";
 import { FORMATIONS } from "@/lib/bank/formations";
 import { PACKAGES } from "@/lib/bank/index";
 import { DEMO_PROFILE, demoRuns } from "@/lib/demo/data";
@@ -57,14 +58,14 @@ export default function HomePage() {
 
         <section className="bg-ground">
           <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
-            <h2 className="max-w-3xl text-3xl font-bold tracking-tight">Andi mendapat {demo.total}. Ambang batasnya terlewati, tetapi ia berada di peringkat {demo.rank} untuk {demo.slots} tempat.</h2>
+            <h2 className="max-w-3xl text-3xl font-bold tracking-tight">Andi Pratama mendapat {demo.total}. Ambang batasnya terlewati, tetapi ia berada di peringkat {demo.rank} untuk {demo.slots} tempat.</h2>
             <div className="mt-8"><Ladder rank={demo.rank} participants={demo.participants} slots={demo.slots} /></div>
             <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
               <span className="flex items-center gap-2"><span className="size-3 bg-print" />{demo.slots} tempat SKB, nilai terakhir {demo.lastTotal}</span>
-              <span className="flex items-center gap-2"><span className="size-3 bg-part ring-1 ring-pencil" />Andi</span>
+              <span className="flex items-center gap-2"><span className="size-3 bg-part ring-1 ring-pencil" />Andi Pratama</span>
               <span className="flex items-center gap-2"><span className="size-3 bg-line" />Lolos ambang batas, tidak ikut SKB</span>
             </div>
-            <p className="mt-5 max-w-2xl text-muted">Contoh dari akun demo: {demo.formation.position}, kuota {demo.formation.quota}, dengan peserta simulasi. Kalau nilai totalnya sama, urutan ditentukan oleh TKP, lalu TIU, lalu TWK.</p>
+            <p className="mt-5 max-w-2xl text-muted">Contoh dari akun demo, orangnya fiktif: {demo.formation.position}, kuota {demo.formation.quota}, dengan peserta simulasi. Kalau nilai totalnya sama, urutan ditentukan oleh TKP, lalu TIU, lalu TWK.</p>
           </div>
         </section>
 
@@ -100,6 +101,25 @@ export default function HomePage() {
           <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
             <h2 className="mb-8 text-3xl font-bold tracking-tight">Mulai gratis, bayar kalau perlu lebih</h2>
             <Plans />
+          </div>
+        </section>
+
+        <section id="tentang" className="scroll-mt-6">
+          <div className="mx-auto grid max-w-6xl gap-x-14 gap-y-6 px-5 py-14 sm:px-8 lg:grid-cols-[1fr_1.5fr]">
+            <div>
+              <h2 className="text-lg text-muted">Tentang pembuat</h2>
+              <p className="mt-1 text-3xl font-bold tracking-tight">{AUTHOR.name}</p>
+              <p className="mt-1 text-muted">Full-stack engineer, Yogyakarta</p>
+            </div>
+            <div className="max-w-2xl space-y-4 leading-relaxed">
+              <p>Saya mahasiswa Magister Teknologi Informasi di Universitas Gadjah Mada, dan pernah menjadi back end developer freelance di PT Stechoq Robotika Indonesia.</p>
+              <p>CivitasCAT adalah proyek portofolio saya tentang ujian yang waktunya dijaga server, penilaian yang mengikuti peraturan, latihan AI yang diperiksa ulang sebelum ditampilkan, dan pembayaran lewat webhook.</p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Button asChild><a href={AUTHOR.portfolio} target="_blank" rel="me noopener noreferrer">Lihat portofolio</a></Button>
+                <Button asChild variant="outline"><a href={AUTHOR.linkedin} target="_blank" rel="me noopener noreferrer">LinkedIn</a></Button>
+                <Button asChild variant="outline"><a href={AUTHOR.github} target="_blank" rel="me noopener noreferrer">GitHub</a></Button>
+              </div>
+            </div>
           </div>
         </section>
       </main>
